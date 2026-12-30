@@ -1,1 +1,126 @@
+<Container version="2">
+  <!-- Delete this file if your repository does not ship Docker apps. -->
+  <!-- Every tag is explained at https://ca.unraid.net/submit/help/xml-field-reference -->
 
+  <!-- Also used as the container name: letters, numbers, dots, dashes and underscores only. Start with a letter or number. -->
+  <Name>linux-iso-seeder</Name>
+
+  <!-- The Docker image this template installs. The owner is whoever publishes the image. -->
+  <Repository>ghcr.io/squazz/linux-iso-seeder:latest</Repository>
+
+  <Network>bridge</Network>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+
+  <!-- Support or Project is required. Include both if you can. -->
+  <Support>https://github.com/Squazz/linux-iso-seeder/issues</Support>
+  <!-- The app's website, or its source code repository, such as on GitHub -->
+  <Project>https://github.com/Squazz/linux-iso-seeder</Project>
+
+  <!-- Description of the application. Plain text only. -->
+  <Overview>Automated Linux ISO torrent seeder in a single container.&#13;
+&#13;
+Helps the open-source community by seeding official ISOs for multiple Linux distributions, with no manual intervention after deplo
+yment.</Overview>
+
+  <!-- One or more valid categories, separated by spaces. See the list at https://ca.unraid.net/submit/help/repository-xml -->
+  <Category>Tools:Utilities</Category>
+
+  <!-- Highly recommended: the app's icon -->
+  <Icon>https://raw.githubusercontent.com/torvalds/linux/refs/heads/master/Documentation/images/logo.gif</Icon>
+
+  <!-- The port here is always the container port, never the host port. It must match the Target of a Port entry below. -->
+  <WebUI>http://[IP]:[PORT:9091]</WebUI>
+
+  <!-- One Config for each port, path, variable, label or device -->
+  <Config Name="config" Target="/config" Default="/mnt/user/appdata/linux-iso-seeder/config" Mode="rw" Description="Transmission configuration files" Type="Path" Display="always" Required="false" Mask="false">/mnt/user/appdata/linux-iso-seeder/config</Config>
+  <Config Name="downloads" Target="/downloads" Default="/mnt/user/downloads/linux-iso-seeder" Mode="rw" Description="Downloaded ISO files (seeding storage)" Type="Path" Display="always" Required="false" Mask="false">/mnt/user/downloads/linux-iso-seeder</Config>
+  <Config Name="watch" Target="/watch" Default="/mnt/user/appdata/linux-iso-seeder/watch" Mode="rw" Description="Torrent watch folder. .torrent files are written as a hidden ..torrent.part first and renamed into place, so Transmission never picks up a half-written file. A leftover .part file is safe to delete. Once Transmission loads a file it renames it to .torrent.added; the fetch script counts either name as already fetched, and cleanup removes both. The fetch script's side of this path is FETCH_TORRENTS_WATCH_DIR; leave it at its default here." Type="Path" Display="always" Required="false" Mask="false">/mnt/user/appdata/linux-iso-seeder/watch</Config>
+  <Config Name="logs" Target="/logs" Default="/mnt/user/appdata/linux-iso-seeder/logs" Mode="rw" Description="Persistent logs for fetch script runs, plus fetch_torrents_ratio_history.json - a small, bounded per-torrent ratio history used to detect stagnant (no-traction) torrents. Deleting it just resets stagnation tracking; it's not required for anything else. fetch_torrents.log itself is size-bounded (rotated, see FETCH_TORRENTS_LOG_MAX_BYTES/FETCH_TORRENTS_LOG_BACKUP_COUNT), so this volume won't grow without limit even if left running indefinitely." Type="Path" Display="always" Required="false" Mask="false">/mnt/user/appdata/linux-iso-seeder/logs</Config>
+  <Config Name="SKIP_RATIO_CHECK" Target="SKIP_RATIO_CHECK" Default="false|true" Mode="" Description="Set to true to disable the smart ratio checking and download all available torrents regardless of previous seeding performance." Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="LOG_LEVEL" Target="LOG_LEVEL" Default="INFO|DEBUG|WARNING|ERROR|CRITICAL" Mode="" Description="Set the minimum log level for the fetch script. Supported values: DEBUG, INFO, WARNING, ERROR, CRITICAL." Type="Variable" Display="always" Required="false" Mask="false">INFO</Config>
+  <Config Name="FETCH_TORRENTS_LOG_LEVEL" Target="FETCH_TORRENTS_LOG_LEVEL" Default="INFO|DEBUG|WARNING|ERROR|CRITICAL" Mode="" Description="Overrides LOG_LEVEL when both are set." Type="Variable" Display="always" Required="false" Mask="false">INFO</Config>
+  <Config Name="FETCH_TORRENTS_ALWAYS_LOG" Target="FETCH_TORRENTS_ALWAYS_LOG" Default="true|false" Mode="" Description="If true, always logs a small set of important run-status messages even when the effective level is ERROR. Set to false to only log messages at or above the configured level." Type="Variable" Display="always" Required="false" Mask="false">true</Config>
+  <Config Name="FETCH_TORRENTS_DISTROS" Target="FETCH_TORRENTS_DISTROS" Default="ubuntu,debian,kali,mint,fedora" Mode="" Description="Comma-separated list of distributions to fetch. Default (also used as the fallback if this is set but empty/invalid): ubuntu, debian, kali, mint, fedora. Also valid but opt-in only (not included in the default, must be listed explicitly - see Features above for why): arch, devuan, e.g. FETCH_TORRENTS_DISTROS=ubuntu,debian,kali,mint,fedora,arch to add Arch alongside the defaults." Type="Variable" Display="always" Required="false" Mask="false">ubuntu,debian,kali,mint,fedora</Config>
+  <Config Name="FETCH_TORRENTS_INCLUDE_LOW_DEMAND" Target="FETCH_TORRENTS_INCLUDE_LOW_DEMAND" Default="false|true" Mode="" Description="By default, cloud-genericcloud images and Kali's netinst installer are skipped &#x2014; these image families see very few peers over BitTorrent and chronically end up with a seed ratio well below 1.0 regardless of architecture or how recent the release is (see fetch_torrents_ratios.log), leaving this seeder as a leecher. Set to true to fetch and seed these low-demand variants too." Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="FETCH_TORRENTS_CHECK_OLD_RELEASES" Target="FETCH_TORRENTS_CHECK_OLD_RELEASES" Default="false|true" Mode="" Description="Set to true to also look for unmet demand on older, non-latest releases (currently: Kali's previous release still on cdimage.kali.org, and non-latest Fedora Workstation images &#x2014; Ubuntu already surfaces old releases through its normal fetch, since its upstream feed lists more than just the newest one; Arch and Devuan are opt-in only and not covered by this check, see Features above). Each candidate's .torrent is downloaded and its tracker(s) queried via BitTorrent's " Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="FETCH_TORRENTS_OLD_RELEASE_MIN_LEECHERS" Target="FETCH_TORRENTS_OLD_RELEASE_MIN_LEECHERS" Default="10" Mode="" Description="Only used when FETCH_TORRENTS_CHECK_OLD_RELEASES=true. Minimum leecher count, in absolute terms, a live tracker scrape must show before an old release is even considered &#x2014; a single leecher shouldn't justify a download on its own." Type="Variable" Display="always" Required="false" Mask="false">10</Config>
+  <Config Name="FETCH_TORRENTS_OLD_RELEASE_MIN_LEECHER_RATIO" Target="FETCH_TORRENTS_OLD_RELEASE_MIN_LEECHER_RATIO" Default="0.1" Mode="" Description="Only used when FETCH_TORRENTS_CHECK_OLD_RELEASES=true. Leechers must reach at least this fraction of the seeder count (e.g. 0.1 = leechers only need to reach 10% of seeders &#x2014; 10 leechers on 100 seeders, or 100 on 1000, both count) before an old release counts as unmet demand. Deliberately low: scrape data can't tell us whether existing seeders have spare upload capacity or are bandwidth-constrained, so leechers don't need to approach or outnumber seeders &#x2014; this mainly guards against the extreme case of a handful of leechers on a vastly larger, clearly-already-served swarm. Doesn't apply to a swarm with zero seeders &#x2014; see FETCH_TORRENTS_OLD_RELEASE_ALLOW_ZERO_SEEDERS." Type="Variable" Display="always" Required="false" Mask="false">0.1</Config>
+  <Config Name="FETCH_TORRENTS_OLD_RELEASE_ALLOW_ZERO_SEEDERS" Target="FETCH_TORRENTS_OLD_RELEASE_ALLOW_ZERO_SEEDERS" Default="false|true" Mode="" Description="Only used when FETCH_TORRENTS_CHECK_OLD_RELEASES=true. A scrape showing zero seeders means there's no verified-complete copy anywhere in the swarm &#x2014; the leechers present may not collectively hold every piece, so the download could stall short of 100% forever, leaving us leeching something we can never actually seed back. Excluded by default for that reason, regardless of leecher count. Set to true to gamble on reviving such swarms anyway (the absolute leecher floor above still applies) &#x2014; for the official, well-seeded Linux ISO trackers this project currently targets this is mostly theoretical, but may matter more if this project expands to less centrally-seeded content in the future." Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="FETCH_TORRENTS_OLD_RELEASE_RECHECK_DAYS" Target="FETCH_TORRENTS_OLD_RELEASE_RECHECK_DAYS" Default="7" Mode="" Description="Only used when FETCH_TORRENTS_CHECK_OLD_RELEASES=true. A candidate that scraped to no demand is remembered (fetch_torrents_old_release_check_state.json) and skipped without any network call until this many days have passed, instead of being re-downloaded and re-scraped on every daily run." Type="Variable" Display="always" Required="false" Mask="false">7</Config>
+  <Config Name="FETCH_TORRENTS_OLD_RELEASE_SKIP_REMOVED" Target="FETCH_TORRENTS_OLD_RELEASE_SKIP_REMOVED" Default="true|false" Mode="" Description="Only used when FETCH_TORRENTS_CHECK_OLD_RELEASES=true. Once cleanup removes a torrent for going stagnant (see CLEANUP_STAGNATION_*), it's remembered (fetch_torrents_removed_history.json) and never automatically re-added by the old-release check &#x2014; a torrent that took weeks of flat ratio to justify removing shouldn't come back from one day's momentary leecher blip, since the ratio might not be recouped before it goes stagnant again. Set to false to allow re-adding previously-removed old releases." Type="Variable" Display="always" Required="false" Mask="false">true</Config>
+  <Config Name="SKIP_PACKAGE_UPDATES" Target="SKIP_PACKAGE_UPDATES" Default="false|true" Mode="" Description="Set to true to skip the apk update &amp;amp;&amp;amp; apk upgrade that otherwise runs on every container start/restart - see Updates. Useful as an " Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="RUN_AS_NON_ROOT" Target="RUN_AS_NON_ROOT" Default="false|true" Mode="" Description="Set to true to run Transmission and the fetch script as a dedicated non-root seeder user instead of root. See Security considerations." Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="PUID" Target="PUID" Default="1000" Mode="" Description="Only used when RUN_AS_NON_ROOT=true. Uid the seeder user runs as - set this to match the uid that owns your bind-mounted /config, /downloads, /watch, /logs directories on the host." Type="Variable" Display="always" Required="false" Mask="false">1000</Config>
+  <Config Name="PGID" Target="PGID" Default="1000" Mode="" Description="Only used when RUN_AS_NON_ROOT=true. Gid the seeder user runs as - set this to match the gid that owns your bind-mounted directories on the host." Type="Variable" Display="always" Required="false" Mask="false">1000</Config>
+  <Config Name="CLEANUP_KEEP_ONLY_LATEST_VERSION" Target="CLEANUP_KEEP_ONLY_LATEST_VERSION" Default="false|true" Mode="" Description="Set to true if you're space-constrained and only want one version of each ISO type kept at a time: superseded versions are removed as soon as they clear CLEANUP_MIN_RATIO, regardless of whether anyone's still downloading them. When false (default), superseded versions are instead kept until they go stagnant - see CLEANUP_STAGNATION_* below." Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="CLEANUP_MIN_RATIO" Target="CLEANUP_MIN_RATIO" Default="1.0" Mode="" Description="Only used when CLEANUP_KEEP_ONLY_LATEST_VERSION=true. Minimum seed ratio a superseded version must reach before it's removed." Type="Variable" Display="always" Required="false" Mask="false">1.0</Config>
+  <Config Name="CLEANUP_SKIP_RATIO_CHECK" Target="CLEANUP_SKIP_RATIO_CHECK" Default="false|true" Mode="" Description="Only used when CLEANUP_KEEP_ONLY_LATEST_VERSION=true. Set to true to remove superseded versions immediately, ignoring CLEANUP_MIN_RATIO." Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="CLEANUP_STAGNATION_WINDOW_DAYS" Target="CLEANUP_STAGNATION_WINDOW_DAYS" Default="30" Mode="" Description="Default cleanup path (CLEANUP_KEEP_ONLY_LATEST_VERSION=false). A superseded version is only eligible for removal once we've tracked its ratio for at least this many days - it needs enough history before we judge it as dead." Type="Variable" Display="always" Required="false" Mask="false">30</Config>
+  <Config Name="CLEANUP_STAGNATION_MIN_RATIO_DELTA" Target="CLEANUP_STAGNATION_MIN_RATIO_DELTA" Default="0.02" Mode="" Description="Default cleanup path. A superseded version is removed once its ratio has grown by less than this over CLEANUP_STAGNATION_WINDOW_DAYS - i.e. nobody's downloading it anymore. Versions still gaining ratio are left seeding no matter how old they are. The current/latest version of each ISO type is never removed this way, regardless of its ratio - see fetch_torrents_ratio_history.json below." Type="Variable" Display="always" Required="false" Mask="false">0.02</Config>
+  <Config Name="CLEANUP_DISK_USAGE_THRESHOLD_PERCENT" Target="CLEANUP_DISK_USAGE_THRESHOLD_PERCENT" Default="95" Mode="" Description="Safety valve on top of the two cleanup paths above: if /downloads usage is still at or above this percentage after normal cleanup runs, superseded versions are removed anyway - lowest seed ratio first - regardless of ratio floor or stagnation status, until usage drops back below the threshold or none are left. This is what protects a deployment nobody comes back to from silently filling its disk. Set to 0 to disable entirely." Type="Variable" Display="always" Required="false" Mask="false">95</Config>
+  <Config Name="TRANSMISSION_RPC_WHITELIST" Target="TRANSMISSION_RPC_WHITELIST" Default="*" Mode="" Description="Comma-separated IPs/wildcards (e.g. 10.0.0.*, or * for any) to allow into Transmission's RPC/web UI. Added to localhost (127.0.0.1,::1), which always stays in the whitelist so the fetch script's own RPC calls (ratio logging, cleanup) keep working. Needed if you're getting a 403: Forbidden accessing the web UI from another host - see Security considerations before opening this up." Type="Variable" Display="always" Required="false" Mask="false">*</Config>
+  <Config Name="TRANSMISSION_RPC_USERNAME" Target="TRANSMISSION_RPC_USERNAME" Default="" Mode="" Description="Set both to require a login for the RPC/web UI. Opt-in and off by default, matching Transmission's own default - required if you set TRANSMISSION_RPC_WHITELIST to anything beyond localhost, since Transmission has no read-only RPC mode. Also used to authenticate the fetch script's own RPC connection (cleanup, ratio logging), so it keeps working once this is set." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="TRANSMISSION_RPC_PASSWORD" Target="TRANSMISSION_RPC_PASSWORD" Default="" Mode="" Description="Set both to require a login for the RPC/web UI. Opt-in and off by default, matching Transmission's own default - required if you set TRANSMISSION_RPC_WHITELIST to anything beyond localhost, since Transmission has no read-only RPC mode. Also used to authenticate the fetch script's own RPC connection (cleanup, ratio logging), so it keeps working once this is set." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="TRANSMISSION_PEER_LIMIT_GLOBAL" Target="TRANSMISSION_PEER_LIMIT_GLOBAL" Default="200" Mode="" Description="Raises Transmission's cap on simultaneous peer connections across all torrents. There's no " Type="Variable" Display="always" Required="false" Mask="false">200</Config>
+  <Config Name="TRANSMISSION_PEER_LIMIT_PER_TORRENT" Target="TRANSMISSION_PEER_LIMIT_PER_TORRENT" Default="50" Mode="" Description="Same idea as TRANSMISSION_PEER_LIMIT_GLOBAL, but per torrent - relevant once a single release's swarm has more peers than the default cap." Type="Variable" Display="always" Required="false" Mask="false">50</Config>
+  <Config Name="TRANSMISSION_PORT_FORWARDING" Target="TRANSMISSION_PORT_FORWARDING" Default="|false|true" Mode="" Description="Controls Transmission's own port-forwarding-enabled (UPnP/NAT-PMP) - see Peer port forwarding. Only applied the first time the container starts (before settings.json exists); afterwards it's left alone - so it won't fight a value you or Transmission's web UI later change. Set explicitly to force it either way on every start." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="FETCH_TORRENTS_LOG_MAX_BYTES" Target="FETCH_TORRENTS_LOG_MAX_BYTES" Default="5242880" Mode="" Description="Maximum size of fetch_torrents.log before it's rotated." Type="Variable" Display="always" Required="false" Mask="false">5242880</Config>
+  <Config Name="FETCH_TORRENTS_LOG_BACKUP_COUNT" Target="FETCH_TORRENTS_LOG_BACKUP_COUNT" Default="3" Mode="" Description="Number of rotated fetch_torrents.log.N backups kept before the oldest is deleted." Type="Variable" Display="always" Required="false" Mask="false">3</Config>
+  <Config Name="FETCH_TORRENTS_WATCH_DIR" Target="FETCH_TORRENTS_WATCH_DIR" Default="/watch" Mode="" Description="Folder the fetch script writes .torrent files to. Leave it unset in the container: transmission-daemon always watches /watch (see entrypoint.sh), so this is only for running fetch_torrents.py outside the container, against a daemon watching that folder." Type="Variable" Display="always" Required="false" Mask="false">/watch</Config>
+  <Config Name="Transmission WebUI" Target="9091" Default="9091" Mode="tcp" Description="Transmission WebUI Port" Type="Port" Display="always" Required="false" Mask="false">9091</Config>
+  <Config Name="Transmission TCP" Target="51413" Default="51413" Mode="tcp" Description="Transmission TCP Port" Type="Port" Display="always" Required="false" Mask="false">51413</Config>
+  <Config Name="Transmission UDP" Target="51413" Default="51413" Mode="udp" Description="Transmission UDP Port" Type="Port" Display="always" Required="false" Mask="false">51413</Config>
+
+  <!-- Everything below is optional. To use a line, remove the comment marks around it. -->
+
+  <!-- Web page of the Docker image -->
+  <Registry>https://ghcr.io/squazz/linux-iso-seeder</Registry>
+
+  <!-- Different icons for each Unraid theme -->
+  <!-- <Icon-black>https://raw.githubusercontent.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/main/icon-black.png</Icon-black> -->
+  <!-- <Icon-white>https://raw.githubusercontent.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/main/icon-white.png</Icon-white> -->
+  <!-- <Icon-azure>https://raw.githubusercontent.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/main/icon-azure.png</Icon-azure> -->
+  <!-- <Icon-gray>https://raw.githubusercontent.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/main/icon-gray.png</Icon-gray> -->
+
+  <!-- Instructions people should read before they install the app -->
+  <!-- <ReadMe>https://raw.githubusercontent.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/main/README.md</ReadMe> -->
+
+  <!-- Community links for this app -->
+  <!-- <Discord>https://discord.gg/YOUR_INVITE_CODE</Discord> -->
+  <!-- <Reddit>https://www.reddit.com/r/YOUR_REDDIT_COMMUNITY</Reddit> -->
+  <!-- <Facebook>https://www.facebook.com/YOUR_FACEBOOK_PAGE</Facebook> -->
+
+  <!-- Extra words people might search for, separated by spaces -->
+  <!-- <ExtraSearchTerms>example sample starter</ExtraSearchTerms> -->
+
+  <!-- If the user needs something before installing, add a Requires tag that says what. -->
+
+  <!-- Only for a beta version of the app -->
+  <!-- <Beta>true</Beta> -->
+
+  <!-- Lowest and highest Unraid version the app works on. Leave out a tag if there is no limit. -->
+  <!-- <MinVer>7.0.0</MinVer> -->
+  <!-- <MaxVer>7.2.99</MaxVer> -->
+
+  <!-- Only if people should no longer install the app -->
+  <!-- <Deprecated>true</Deprecated> -->
+  <!-- The last Unraid version the app is meant for. It is shown as deprecated on newer versions. -->
+  <!-- <DeprecatedMaxVer>7.2.99</DeprecatedMaxVer> -->
+
+  <!-- The app's license: its name, or a link to it -->
+  <!-- <License>MIT</License> -->
+
+  <!-- Pictures of the app and YouTube videos. Repeat a tag to add more. -->
+  <!-- <Screenshot>https://raw.githubusercontent.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/main/screenshot.png</Screenshot> -->
+  <!-- <Video>https://www.youtube.com/watch?v=YOUR_YOUTUBE_VIDEO_ID</Video> -->
+
+  <!-- Let the user choose another image tag. Add one Branch for each tag. -->
+  <!--
+  <DefaultTagDescription>Stable releases</DefaultTagDescription>
+  <Branch>
+    <Tag>beta</Tag>
+    <TagDescription>Test releases. These can have bugs.</TagDescription>
+  </Branch>
+  -->
+</Container>
