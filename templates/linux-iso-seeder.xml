@@ -84,7 +84,7 @@ yment.</Overview>
   <!-- <Icon-gray>https://raw.githubusercontent.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/main/icon-gray.png</Icon-gray> -->
 
   <!-- Instructions people should read before they install the app -->
-  <!-- <ReadMe>https://raw.githubusercontent.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME/main/README.md</ReadMe> -->
+  <ReadMe>Validate host location of downloads folder befoer starting. TRANSMISSION_RPC_WHITELIST is set to *; alter this if you wish to restrict access to the Transmission WebUI.</ReadMe>
 
   <!-- Community links for this app -->
   <!-- <Discord>https://discord.gg/YOUR_INVITE_CODE</Discord> -->
