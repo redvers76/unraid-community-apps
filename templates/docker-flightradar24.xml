@@ -1,4 +1,3 @@
-<?xml version="1.0"?>
 <Container version="2">
   <Name>docker-flightradar24</Name>
   <Repository>ghcr.io/sdr-enthusiasts/docker-flightradar24:latest</Repository>
