@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>docker-flightradar24</Name>
+  <Repository>ghcr.io/sdr-enthusiasts/docker-flightradar24:latest</Repository>
+  <Registry>https://ghcr.io/sdr-enthusiasts/docker-flightradar24</Registry>
+  <Network>bridge</Network>
+  <ExtraNetworks/>
+  <MyIP/>
+  <MyMAC/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/sdr-enthusiasts/docker-flightradar24/issues</Support>
+  <Project>https://github.com/sdr-enthusiasts/docker-flightradar24</Project>
+  <ReadMe>https://github.com/sdr-enthusiasts/docker-flightradar24/blob/main/README.md</ReadMe>
+  <Overview>Docker container running FlightRadar24's fr24feed. Designed to work in tandem with ultrafeeder or any other BEAST formal data source.&#13;
+&#13;
+docker-flightradar24 pulls ModeS/BEAST information from the ultrafeeder container (or another host providing ModeS/BEAST data), and sends data to FlightRadar24.</Overview>
+  <Category>Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8754]</WebUI>
+  <TemplateURL/>
+  <Icon>https://raw.githubusercontent.com/redvers76/unraid-community-apps/main/icons/pinhead-airport-terminal-with-plane-ascending.png</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <Memory/>
+  <DateInstalled>1798740360</DateInstalled>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>First-time users should obtain a Flightradar24 sharing key</Requires>
+  <Config Name="WebUI" Target="8754" Default="8754" Mode="tcp" Description="fr24feed (adsb) web interface - optional but recommended" Type="Port" Display="always" Required="false" Mask="false">8754</Config>
+  <Config Name="WebUI (UAT)" Target="8755" Default="8755" Mode="tcp" Description="fr24feed-uat web interface - optional, only interesting if you are feeding UAT data" Type="Port" Display="always" Required="false" Mask="false">8755</Config>
+  <Config Name="BEASTHOST" Target="BEASTHOST" Default="readsb" Mode="" Description="IP/Hostname of a Mode-S/BEAST provider (dump1090)" Type="Variable" Display="always" Required="true" Mask="false">readsb</Config>
+  <Config Name="BEASTPORT" Target="BEASTPORT" Default="30005" Mode="" Description="TCP port number of Mode-S/BEAST provider (dump1090)" Type="Variable" Display="always" Required="false" Mask="false">30005</Config>
+  <Config Name="FR24KEY" Target="FR24KEY" Default="" Mode="" Description="Flightradar24 Sharing Key" Type="Variable" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="MLAT" Target="MLAT" Default="no|yes" Mode="" Description="Set to yes to enable MLAT" Type="Variable" Display="always" Required="false" Mask="false">no</Config>
+  <Config Name="BIND_INTERFACE" Target="BIND_INTERFACE" Default="" Mode="" Description="Set a bind interface such as 0.0.0.0 to allow access from non-private IP addresses" Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="VERBOSE_LOGGING" Target="VERBOSE_LOGGING" Default="false|true" Mode="" Description="Set to true to enable verbose logging" Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="FR24KEY_UAT" Target="FR24KEY_UAT" Default="" Mode="" Description="Only used if you are feeding UAT data - see ReadMe" Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="UATHOST" Target="UATHOST" Default="dump978" Mode="" Description="Only used if you are feeding UAT data and you don't use the default value" Type="Variable" Display="always" Required="false" Mask="false">dump978</Config>
+  <Config Name="UATPORT" Target="UATPORT" Default="30978" Mode="" Description="Only used if you are feeding UAT data and you don't use the default value" Type="Variable" Display="always" Required="false" Mask="false">30978</Config>
+  <Config Name="NTP_SERVER" Target="NTP_SERVER" Default="" Mode="" Description="A custom NTP server to override the defaults" Type="Variable" Display="always" Required="false" Mask="false"/>
+  <TailscaleStateDir/>
+</Container>
